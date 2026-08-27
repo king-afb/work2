@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>仕事カレンダー</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--line:#dfe3e8;--text:#1f2937;--muted:#6b7280;--sgw:#ef4444;--amazon:#f59e0b;--bh:#3b82f6;--all:#8b5cf6;--ok:#16a34a}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:20;background:#111827;color:#fff;padding:14px 14px 10px;box-shadow:0 2px 8px #0002}
+header h1{font-size:20px;margin:0 0 10px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tab{border:0;border-radius:10px;padding:10px 8px;font-weight:700;background:#374151;color:#fff}.tab.active{background:#fff;color:#111827}
+main{max-width:980px;margin:auto;padding:14px}.page{display:none}.page.active{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px #0000000d}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}.btn{border:0;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}.btn-dark{background:#111827;color:#fff}.btn-light{background:#e5e7eb}.btn-danger{background:#fee2e2;color:#991b1b}.btn-ok{background:#dcfce7;color:#166534}.category{color:#fff}.sgw{background:var(--sgw)}.amazon{background:var(--amazon);color:#111}.bh{background:var(--bh)}.all{background:var(--all)}
+.monthbar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin-bottom:10px}.monthbar h2{text-align:center;margin:0;font-size:20px}
+.week,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.week div{text-align:center;font-size:12px;font-weight:700;color:#6b7280;padding:4px}.day{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:92px;padding:6px;cursor:pointer;overflow:hidden}.day.out{opacity:.35}.day.today{outline:2px solid #111827}.date{font-weight:800;font-size:13px;margin-bottom:4px}.sun .date{color:#dc2626}.sat .date{color:#2563eb}.mini{font-size:10px;border-radius:6px;padding:3px 4px;margin:2px 0;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini.amazon{color:#111}.mini.done{opacity:.45;text-decoration:line-through}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.filter{border:2px solid transparent;border-radius:10px;padding:9px 4px;font-weight:800;color:#fff}.filter.amazon{color:#111}.filter.off{opacity:.25}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}input,textarea,select{width:100%;font-size:16px;padding:11px;border:1px solid #cfd5dc;border-radius:10px;background:#fff}textarea{min-height:90px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#fff}.item.done{opacity:.55}.badge{display:inline-block;border-radius:999px;padding:4px 8px;color:#fff;font-size:12px;font-weight:800}.badge.amazon{color:#111}.item h3{font-size:16px;margin:8px 0 4px}.sub{color:#6b7280;font-size:13px}.empty{text-align:center;color:#9ca3af;padding:24px}.checkline{display:flex;align-items:center;gap:8px}.checkline input{width:22px;height:22px}.memo-actions{display:flex;gap:8px;margin-top:10px}.search{margin-bottom:10px}.small{font-size:12px;color:#6b7280}.footnote{font-size:12px;color:#6b7280;line-height:1.5}.modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:50}.modal.show{display:flex}.sheet{width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:16px}.sheet h2{margin-top:0}.close{float:right;border:0;background:#e5e7eb;border-radius:999px;width:34px;height:34px;font-weight:900}
+@media(min-width:700px){.day{min-height:125px}.sheet{max-width:620px;margin:40px auto;border-radius:18px}.modal{align-items:center}.formgrid{grid-template-columns:1fr 1fr 1fr}.full{grid-column:1/-1}}
+@media print{header,.no-print{display:none!important}body{background:#fff}main{max-width:none;padding:0}.card{box-shadow:none;border:0}.page{display:none!important}#listPage.active{display:block!important}.item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>仕事カレンダー</h1>
+  <div class="tabs">
+    <button class="tab active" data-page="calPage">カレンダー</button>
+    <button class="tab" data-page="listPage">一覧</button>
+    <button class="tab" data-page="absentPage">不在メモ</button>
+  </div>
+</header>
+<main>
+<section id="calPage" class="page active">
+  <div class="card">
+    <div class="monthbar"><button class="btn btn-light" id="prev">‹</button><h2 id="monthTitle"></h2><button class="btn btn-light" id="next">›</button></div>
+    <div class="filters">
+      <button class="filter sgw" data-filter="SGW">SGW</button>
+      <button class="filter amazon" data-filter="Amazon">Amazon</button>
+      <button class="filter bh" data-filter="BH">BH</button>
+      <button class="filter all" data-filter="全体">全体</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="week"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+    <div class="calendar" id="calendar"></div>
+  </div>
+  <div class="card footnote">日付をタップすると仕事を登録できます。SGW / Amazon / BH / 全体は色分けされます。登録内容はこの端末のブラウザ内に保存されます。</div>
+</section>
+
+<section id="listPage" class="page">
+  <div class="card no-print">
+    <div class="row"><div class="grow"><label>月を選ぶ</label><input type="month" id="listMonth"></div><button class="btn btn-dark" onclick="window.print()">印刷</button></div>
+  </div>
+  <div class="card"><h2 style="margin-top:0">仕事一覧</h2><div id="workList"></div></div>
+</section>
+
+<section id="absentPage" class="page">
+  <div class="card">
+    <h2 style="margin-top:0">不在のお客さんメモ</h2>
+    <div class="formgrid">
+      <div><label>名前</label><input id="absName" placeholder="例：佐藤 太郎"></div>
+      <div><label>住所</label><input id="absAddress" placeholder="例：白老町〇〇1-2-3"></div>
+      <div><label>日付</label><input type="date" id="absDate"></div>
+      <div class="full"><label>メモ</label><textarea id="absNote" placeholder="例：18時以降在宅、宅配BOX不可 など"></textarea></div>
+      <div class="full"><button class="btn btn-dark" id="addAbsent" style="width:100%">不在メモを追加</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <input class="search" id="absSearch" placeholder="名前・住所・メモで検索">
+    <div id="absList"></div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="workModal">
+  <div class="sheet">
+    <button class="close" id="closeModal">×</button>
+    <h2 id="modalTitle">仕事を登録</h2>
+    <input type="hidden" id="workId">
+    <div class="formgrid">
+      <div><label>日付</label><input type="date" id="workDate"></div>
+      <div><label>分類</label><select id="workType"><option>SGW</option><option>Amazon</option><option>BH</option><option>全体</option></select></div>
+      <div><label>時間</label><input id="workTime" placeholder="例：10:00〜18:00"></div>
+      <div class="full"><label>内容</label><textarea id="workContent" placeholder="例：SGW配達、Amazon午後便、BH部品配達 など"></textarea></div>
+      <div class="full row"><button class="btn btn-dark grow" id="saveWork">保存</button><button class="btn btn-danger" id="deleteWork" style="display:none">削除</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY='workCalendar_v1', ABSKEY='workAbsent_v1';
+let works=JSON.parse(localStorage.getItem(KEY)||'[]');
+let absents=JSON.parse(localStorage.getItem(ABSKEY)||'[]');
+let view=new Date(); view.setDate(1);
+let filters={SGW:true,Amazon:true,BH:true,'全体':true};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const typeClass=t=>t==='SGW'?'sgw':t==='Amazon'?'amazon':t==='BH'?'bh':'all';
+function save(){localStorage.setItem(KEY,JSON.stringify(works));renderCalendar();renderList()}
+function saveAbs(){localStorage.setItem(ABSKEY,JSON.stringify(absents));renderAbs()}
+
+$$('.tab').forEach(b=>b.onclick=()=>{$$('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');$$('.page').forEach(x=>x.classList.remove('active'));$('#'+b.dataset.page).classList.add('active');if(b.dataset.page==='listPage')renderList();if(b.dataset.page==='absentPage')renderAbs();});
+$$('.filter').forEach(b=>b.onclick=()=>{filters[b.dataset.filter]=!filters[b.dataset.filter];b.classList.toggle('off',!filters[b.dataset.filter]);renderCalendar();});
+$('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCalendar()};
+$('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCalendar()};
+
+function renderCalendar(){
+  $('#monthTitle').textContent=`${view.getFullYear()}年 ${view.getMonth()+1}月`;
+  $('#listMonth').value=`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}`;
+  const first=new Date(view.getFullYear(),view.getMonth(),1), start=new Date(first);start.setDate(1-first.getDay());
+  let html=''; const today=ymd(new Date());
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i); const ds=ymd(d); const inMonth=d.getMonth()===view.getMonth();
+    let cls='day '+(!inMonth?'out ':'')+(d.getDay()===0?'sun ':d.getDay()===6?'sat ':'')+(ds===today?'today ':'');
+    const items=works.filter(w=>w.date===ds && filters[w.type]).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    html+=`<div class="${cls}" data-date="${ds}"><div class="date">${d.getDate()}</div>${items.slice(0,4).map(w=>`<div class="mini ${typeClass(w.type)} ${w.done?'done':''}" data-id="${w.id}">${esc(w.type)} ${esc(w.time||'')} ${esc(w.content||'')}</div>`).join('')}${items.length>4?`<div class="small">+${items.length-4}件</div>`:''}</div>`;
+  }
+  $('#calendar').innerHTML=html;
+  $$('.day').forEach(el=>el.onclick=e=>{const item=e.target.closest('.mini');if(item){openWork(item.dataset.id)}else openWork(null,el.dataset.date)});
+}
+function openWork(id,date){
+  let w=id?works.find(x=>x.id===id):null;
+  $('#workId').value=w?.id||''; $('#workDate').value=w?.date||date||ymd(new Date()); $('#workType').value=w?.type||'SGW'; $('#workTime').value=w?.time||''; $('#workContent').value=w?.content||'';
+  $('#deleteWork').style.display=w?'block':'none'; $('#modalTitle').textContent=w?'仕事を編集':'仕事を登録'; $('#workModal').classList.add('show');
+}
+$('#closeModal').onclick=()=>$('#workModal').classList.remove('show');
+$('#workModal').onclick=e=>{if(e.target.id==='workModal')$('#workModal').classList.remove('show')};
+$('#saveWork').onclick=()=>{
+  const id=$('#workId').value; const obj={id:id||crypto.randomUUID(),date:$('#workDate').value,type:$('#workType').value,time:$('#workTime').value.trim(),content:$('#workContent').value.trim(),done:id?(works.find(x=>x.id===id)?.done||false):false};
+  if(!obj.date)return alert('日付を入れてください'); if(id)works=works.map(x=>x.id===id?obj:x); else works.push(obj); save(); $('#workModal').classList.remove('show');
+};
+$('#deleteWork').onclick=()=>{const id=$('#workId').value;if(confirm('この予定を削除しますか？')){works=works.filter(x=>x.id!==id);save();$('#workModal').classList.remove('show')}};
+
+$('#listMonth').onchange=renderList;
+function renderList(){
+  const m=$('#listMonth').value || `${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}`;
+  const arr=works.filter(w=>w.date.startsWith(m)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('#workList').innerHTML=arr.length?arr.map(w=>`<div class="item ${w.done?'done':''}"><div class="row"><span class="badge ${typeClass(w.type)}">${esc(w.type)}</span><strong>${esc(w.date)}</strong><span>${esc(w.time||'')}</span></div><h3>${esc(w.content||'（内容なし）')}</h3><div class="row"><label class="checkline grow" style="margin:0;color:#111"><input type="checkbox" data-done="${w.id}" ${w.done?'checked':''}> 完了</label><button class="btn btn-light" data-edit="${w.id}">編集</button></div></div>`).join(''):'<div class="empty">この月の予定はありません</div>';
+  $$('[data-done]').forEach(c=>c.onchange=()=>{const w=works.find(x=>x.id===c.dataset.done);if(w){w.done=c.checked;save()}});
+  $$('[data-edit]').forEach(b=>b.onclick=()=>openWork(b.dataset.edit));
+}
+
+$('#absDate').value=ymd(new Date());
+$('#addAbsent').onclick=()=>{
+  const name=$('#absName').value.trim(),address=$('#absAddress').value.trim(); if(!name&&!address)return alert('名前か住所を入力してください');
+  absents.unshift({id:crypto.randomUUID(),name,address,date:$('#absDate').value,note:$('#absNote').value.trim(),done:false});
+  $('#absName').value='';$('#absAddress').value='';$('#absNote').value='';saveAbs();
+};
+$('#absSearch').oninput=renderAbs;
+function renderAbs(){
+  const q=$('#absSearch').value.trim().toLowerCase();
+  const arr=absents.filter(a=>(a.name+' '+a.address+' '+a.note).toLowerCase().includes(q));
+  $('#absList').innerHTML=arr.length?arr.map(a=>`<div class="item ${a.done?'done':''}"><div class="row"><strong class="grow">${esc(a.name||'名前なし')}</strong><span class="small">${esc(a.date||'')}</span></div><div>${esc(a.address||'')}</div>${a.note?`<div class="sub" style="margin-top:6px">${esc(a.note)}</div>`:''}<div class="memo-actions"><label class="checkline grow" style="margin:0;color:#111"><input type="checkbox" data-absdone="${a.id}" ${a.done?'checked':''}> 対応済み</label><button class="btn btn-danger" data-absdel="${a.id}">削除</button></div></div>`).join(''):'<div class="empty">不在メモはありません</div>';
+  $$('[data-absdone]').forEach(c=>c.onchange=()=>{const a=absents.find(x=>x.id===c.dataset.absdone);if(a){a.done=c.checked;saveAbs()}});
+  $$('[data-absdel]').forEach(b=>b.onclick=()=>{if(confirm('この不在メモを削除しますか？')){absents=absents.filter(x=>x.id!==b.dataset.absdel);saveAbs()}});
+}
+renderCalendar();renderList();renderAbs();
+</script>
+</body>
+</html>
